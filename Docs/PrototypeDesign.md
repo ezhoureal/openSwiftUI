@@ -1,0 +1,54 @@
+# LazyScrollKit Prototype Design
+
+## Use Cases
+
+1. A vertical `ScrollView` can contain multiple sibling content segments.
+2. Eager fixed-height empty blocks can appear before, between, and after lazy segments.
+3. A `LazyVStack` inside a `ScrollView` reports only elements intersecting the viewport plus overscan.
+4. Multiple lazy segments under the same `ScrollView` virtualize independently while sharing one global scroll coordinate space.
+5. A `LazyVGrid` computes fixed columns from the available cross-axis width and reports only visible grid items.
+6. The composed scroll content size includes every sibling segment, including lazy segment estimated extents.
+7. Empty lazy containers are valid and contribute zero extent.
+8. Local row/item state is intentionally out of scope for this prototype; offscreen realized views may be discarded.
+
+## Initial Public API
+
+```swift
+let scroll = ScrollView {
+    EmptyBlock(id: "header", height: 40)
+
+    LazyVStack(id: "rows", count: 1_000, itemHeight: 44, spacing: 8)
+
+    EmptyBlock(id: "divider", height: 1)
+
+    LazyVGrid(
+        id: "grid",
+        count: 120,
+        columns: .fixed(3),
+        itemHeight: 56,
+        rowSpacing: 12,
+        columnSpacing: 8
+    )
+}
+
+let snapshot = scroll.layout(
+    viewport: ScrollRect(x: 0, y: 100, width: 320, height: 480),
+    overscan: 80
+)
+
+snapshot.contentSize
+snapshot.visibleElements
+```
+
+For the initial version, content views are modeled as fixed-height empty blocks. The framework returns layout records instead of realized UIKit views. A later renderer can consume `VisibleElement` values to create, reuse, and frame UIKit views.
+
+## API-Level Test Cases
+
+1. Build a `ScrollView` with one `EmptyBlock`; verify content height and one visible element.
+2. Build a `ScrollView` with `EmptyBlock`, `LazyVStack`, `EmptyBlock`, and `LazyVGrid`; verify the global `y` positions compose in sibling order.
+3. Call `layout` on a tall `LazyVStack`; verify the result contains a bounded visible index range instead of all items.
+4. Call `layout` with overscan; verify items just outside the viewport are included.
+5. Call `layout` on a `LazyVGrid`; verify column widths, row positions, and visible item indices.
+6. Build a scroll with two lazy stacks separated by an eager block; verify both stacks can contribute visible elements in one snapshot.
+7. Build empty stack/grid segments; verify they do not crash and do not emit visible elements.
+8. Use `if` and `for` inside the builder; verify declarative control flow still emits ordered sibling segments.
