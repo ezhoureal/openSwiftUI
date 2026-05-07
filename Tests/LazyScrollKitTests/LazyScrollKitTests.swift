@@ -1,5 +1,8 @@
 import Testing
 @testable import LazyScrollKit
+#if canImport(AppKit)
+import AppKit
+#endif
 
 @Test func emptyBlockReportsContentSizeAndVisibility() {
     let scroll = ScrollView {
@@ -142,3 +145,66 @@ import Testing
         "section-1.item-0",
     ])
 }
+
+#if canImport(AppKit)
+@Test @MainActor func lazyScrollHostingViewRealizesAppKitViewsForVisibleElements() {
+    let scroll = ScrollView {
+        LazyVStack(id: "rows", count: 100, itemHeight: 10)
+    }
+
+    let host = LazyScrollHostingView(
+        frame: NSRect(x: 0, y: 0, width: 100, height: 30),
+        scrollView: scroll,
+        overscan: 0
+    ) { element, reusableView in
+        let view = reusableView ?? NSView()
+        view.identifier = NSUserInterfaceItemIdentifier(element.id.rawValue)
+        return view
+    }
+
+    #expect(host.latestSnapshot.visibleElements.map(\.id) == [
+        "rows.item-0",
+        "rows.item-1",
+        "rows.item-2",
+    ])
+    #expect(host.subviews.map { ElementID($0.identifier?.rawValue ?? "") } == [
+        "rows.item-0",
+        "rows.item-1",
+        "rows.item-2",
+    ])
+
+    host.setScrollOffsetY(40)
+
+    #expect(host.scrollOffsetY == 40)
+    #expect(host.latestSnapshot.visibleElements.map(\.id) == [
+        "rows.item-4",
+        "rows.item-5",
+        "rows.item-6",
+    ])
+    #expect(host.subviews.count == 3)
+    #expect(host.subviews.map(\.frame.origin.y).sorted() == [0, 10, 20])
+}
+
+@Test @MainActor func lazyScrollHostingViewClampsProgrammaticScrolling() {
+    let scroll = ScrollView {
+        LazyVStack(id: "rows", count: 5, itemHeight: 10)
+    }
+
+    let host = LazyScrollHostingView(
+        frame: NSRect(x: 0, y: 0, width: 100, height: 30),
+        scrollView: scroll,
+        overscan: 0
+    ) { _, reusableView in
+        reusableView ?? NSView()
+    }
+
+    host.setScrollOffsetY(1_000)
+
+    #expect(host.scrollOffsetY == 20)
+    #expect(host.latestSnapshot.visibleElements.map(\.id) == [
+        "rows.item-2",
+        "rows.item-3",
+        "rows.item-4",
+    ])
+}
+#endif

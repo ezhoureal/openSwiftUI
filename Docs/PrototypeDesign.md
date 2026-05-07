@@ -40,7 +40,30 @@ snapshot.contentSize
 snapshot.visibleElements
 ```
 
-For the initial version, content views are modeled as fixed-height empty blocks. The framework returns layout records instead of realized UIKit views. A later renderer can consume `VisibleElement` values to create, reuse, and frame UIKit views.
+For the initial version, content views are modeled as fixed-height empty blocks. The core framework returns layout records instead of realized platform views. The AppKit renderer consumes `VisibleElement` values to create, reuse, and frame `NSView` instances.
+
+## AppKit Bridge
+
+The prototype now includes an AppKit renderer for macOS:
+
+```swift
+let host = LazyScrollHostingView(
+    scrollView: scroll,
+    overscan: 160
+) { element, reusableView in
+    let label = (reusableView as? NSTextField) ?? NSTextField(labelWithString: "")
+    label.stringValue = "\(element.id)"
+    return label
+}
+```
+
+`LazyScrollHostingView` is the `NSView` boundary. Swift layout remains the source of truth, and the host creates, removes, and frames real AppKit child views from each `VisibleElement`. `LazyScrollGestureController` handles scroll-wheel input and updates the host viewport; programmatic scrolling is available through `setScrollOffsetY(_:)` and `scroll(byY:)`.
+
+Run the interactive demo with:
+
+```sh
+swift run LazyScrollKitDemo
+```
 
 ## API-Level Test Cases
 

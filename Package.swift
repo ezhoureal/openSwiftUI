@@ -5,11 +5,18 @@ import PackageDescription
 
 let package = Package(
     name: "LazyScrollKit",
+    platforms: [
+        .macOS(.v13),
+    ],
     products: [
         // Products define the executables and libraries a package produces, making them visible to other packages.
         .library(
             name: "LazyScrollKit",
             targets: ["LazyScrollKit"]
+        ),
+        .executable(
+            name: "LazyScrollKitDemo",
+            targets: ["LazyScrollKitDemo"]
         ),
     ],
     targets: [
@@ -17,6 +24,10 @@ let package = Package(
         // Targets can depend on other targets in this package and products from dependencies.
         .target(
             name: "LazyScrollKit"
+        ),
+        .executableTarget(
+            name: "LazyScrollKitDemo",
+            dependencies: ["LazyScrollKit"]
         ),
         .testTarget(
             name: "LazyScrollKitTests",
