@@ -342,15 +342,11 @@ public struct EmptyBlock: ScrollContentSegment {
     }
 }
 
-public protocol LazyVStackChildGroupConvertible {
-    var lazyVStackChildGroups: [AnyLazyVStackChildGroup] { get }
+public protocol LazyLayoutChildGroupConvertible {
+    var lazyLayoutChildGroups: [AnyLazyLayoutChildGroup] { get }
 }
 
-public protocol LazyVGridChildGroupConvertible {
-    var lazyVGridChildGroups: [AnyLazyVStackChildGroup] { get }
-}
-
-public struct AnyLazyVStackChildGroup: LazyVStackChildGroupConvertible, LazyVGridChildGroupConvertible {
+public struct AnyLazyLayoutChildGroup: LazyLayoutChildGroupConvertible {
     public let count: Int
 
     private let elementIDImpl: (ElementID, Int, Int, Int) -> ElementID
@@ -363,18 +359,14 @@ public struct AnyLazyVStackChildGroup: LazyVStackChildGroupConvertible, LazyVGri
         dataID: @escaping (Int) -> String?,
         component: @escaping (Int) -> ScrollComponent
     ) {
-        precondition(count >= 0, "LazyVStack child group count must be non-negative")
+        precondition(count >= 0, "Lazy layout child group count must be non-negative")
         self.count = count
         self.elementIDImpl = elementID
         self.dataIDImpl = dataID
         self.componentImpl = component
     }
 
-    public var lazyVStackChildGroups: [AnyLazyVStackChildGroup] {
-        [self]
-    }
-
-    public var lazyVGridChildGroups: [AnyLazyVStackChildGroup] {
+    public var lazyLayoutChildGroups: [AnyLazyLayoutChildGroup] {
         [self]
     }
 
@@ -391,7 +383,7 @@ public struct AnyLazyVStackChildGroup: LazyVStackChildGroupConvertible, LazyVGri
     }
 }
 
-public struct ForEach<Data: RandomAccessCollection, ID: Hashable>: LazyVStackChildGroupConvertible, LazyVGridChildGroupConvertible {
+public struct ForEach<Data: RandomAccessCollection, ID: Hashable>: LazyLayoutChildGroupConvertible {
     public let data: [Data.Element]
     private let id: KeyPath<Data.Element, ID>
     private let content: (Data.Element) -> ScrollComponent
@@ -406,21 +398,17 @@ public struct ForEach<Data: RandomAccessCollection, ID: Hashable>: LazyVStackChi
         self.content = content
     }
 
-    public var lazyVStackChildGroups: [AnyLazyVStackChildGroup] {
+    public var lazyLayoutChildGroups: [AnyLazyLayoutChildGroup] {
         childGroups
     }
 
-    public var lazyVGridChildGroups: [AnyLazyVStackChildGroup] {
-        childGroups
-    }
-
-    private var childGroups: [AnyLazyVStackChildGroup] {
+    private var childGroups: [AnyLazyLayoutChildGroup] {
         let data = data
         let id = id
         let content = content
 
         return [
-            AnyLazyVStackChildGroup(
+            AnyLazyLayoutChildGroup(
                 count: data.count,
                 elementID: { segmentID, groupIndex, _, localIndex in
                     let valueID = String(describing: data[localIndex][keyPath: id])
@@ -439,21 +427,21 @@ public struct ForEach<Data: RandomAccessCollection, ID: Hashable>: LazyVStackChi
 
 @resultBuilder
 public enum LazyVStackContentBuilder {
-    public static func buildBlock() -> [AnyLazyVStackChildGroup] {
+    public static func buildBlock() -> [AnyLazyLayoutChildGroup] {
         []
     }
 
-    public static func buildBlock(_ components: [AnyLazyVStackChildGroup]...) -> [AnyLazyVStackChildGroup] {
+    public static func buildBlock(_ components: [AnyLazyLayoutChildGroup]...) -> [AnyLazyLayoutChildGroup] {
         components.flatMap { $0 }
     }
 
-    public static func buildExpression<G: LazyVStackChildGroupConvertible>(_ expression: G) -> [AnyLazyVStackChildGroup] {
-        expression.lazyVStackChildGroups
+    public static func buildExpression<G: LazyLayoutChildGroupConvertible>(_ expression: G) -> [AnyLazyLayoutChildGroup] {
+        expression.lazyLayoutChildGroups
     }
 
-    public static func buildExpression<C: ScrollComponentConvertible>(_ expression: C) -> [AnyLazyVStackChildGroup] {
+    public static func buildExpression<C: ScrollComponentConvertible>(_ expression: C) -> [AnyLazyLayoutChildGroup] {
         [
-            AnyLazyVStackChildGroup(
+            AnyLazyLayoutChildGroup(
                 count: 1,
                 elementID: { segmentID, _, childIndex, _ in
                     segmentID.child("child-\(childIndex)")
@@ -464,44 +452,44 @@ public enum LazyVStackContentBuilder {
         ]
     }
 
-    public static func buildExpression(_ expression: String) -> [AnyLazyVStackChildGroup] {
+    public static func buildExpression(_ expression: String) -> [AnyLazyLayoutChildGroup] {
         buildExpression(Text(expression))
     }
 
-    public static func buildArray(_ components: [[AnyLazyVStackChildGroup]]) -> [AnyLazyVStackChildGroup] {
+    public static func buildArray(_ components: [[AnyLazyLayoutChildGroup]]) -> [AnyLazyLayoutChildGroup] {
         components.flatMap { $0 }
     }
 
-    public static func buildOptional(_ component: [AnyLazyVStackChildGroup]?) -> [AnyLazyVStackChildGroup] {
+    public static func buildOptional(_ component: [AnyLazyLayoutChildGroup]?) -> [AnyLazyLayoutChildGroup] {
         component ?? []
     }
 
-    public static func buildEither(first component: [AnyLazyVStackChildGroup]) -> [AnyLazyVStackChildGroup] {
+    public static func buildEither(first component: [AnyLazyLayoutChildGroup]) -> [AnyLazyLayoutChildGroup] {
         component
     }
 
-    public static func buildEither(second component: [AnyLazyVStackChildGroup]) -> [AnyLazyVStackChildGroup] {
+    public static func buildEither(second component: [AnyLazyLayoutChildGroup]) -> [AnyLazyLayoutChildGroup] {
         component
     }
 }
 
 @resultBuilder
 public enum LazyVGridContentBuilder {
-    public static func buildBlock() -> [AnyLazyVStackChildGroup] {
+    public static func buildBlock() -> [AnyLazyLayoutChildGroup] {
         []
     }
 
-    public static func buildBlock(_ components: [AnyLazyVStackChildGroup]...) -> [AnyLazyVStackChildGroup] {
+    public static func buildBlock(_ components: [AnyLazyLayoutChildGroup]...) -> [AnyLazyLayoutChildGroup] {
         components.flatMap { $0 }
     }
 
-    public static func buildExpression<G: LazyVGridChildGroupConvertible>(_ expression: G) -> [AnyLazyVStackChildGroup] {
-        expression.lazyVGridChildGroups
+    public static func buildExpression<G: LazyLayoutChildGroupConvertible>(_ expression: G) -> [AnyLazyLayoutChildGroup] {
+        expression.lazyLayoutChildGroups
     }
 
-    public static func buildExpression<C: ScrollComponentConvertible>(_ expression: C) -> [AnyLazyVStackChildGroup] {
+    public static func buildExpression<C: ScrollComponentConvertible>(_ expression: C) -> [AnyLazyLayoutChildGroup] {
         [
-            AnyLazyVStackChildGroup(
+            AnyLazyLayoutChildGroup(
                 count: 1,
                 elementID: { segmentID, _, childIndex, _ in
                     segmentID.child("child-\(childIndex)")
@@ -512,23 +500,23 @@ public enum LazyVGridContentBuilder {
         ]
     }
 
-    public static func buildExpression(_ expression: String) -> [AnyLazyVStackChildGroup] {
+    public static func buildExpression(_ expression: String) -> [AnyLazyLayoutChildGroup] {
         buildExpression(Text(expression))
     }
 
-    public static func buildArray(_ components: [[AnyLazyVStackChildGroup]]) -> [AnyLazyVStackChildGroup] {
+    public static func buildArray(_ components: [[AnyLazyLayoutChildGroup]]) -> [AnyLazyLayoutChildGroup] {
         components.flatMap { $0 }
     }
 
-    public static func buildOptional(_ component: [AnyLazyVStackChildGroup]?) -> [AnyLazyVStackChildGroup] {
+    public static func buildOptional(_ component: [AnyLazyLayoutChildGroup]?) -> [AnyLazyLayoutChildGroup] {
         component ?? []
     }
 
-    public static func buildEither(first component: [AnyLazyVStackChildGroup]) -> [AnyLazyVStackChildGroup] {
+    public static func buildEither(first component: [AnyLazyLayoutChildGroup]) -> [AnyLazyLayoutChildGroup] {
         component
     }
 
-    public static func buildEither(second component: [AnyLazyVStackChildGroup]) -> [AnyLazyVStackChildGroup] {
+    public static func buildEither(second component: [AnyLazyLayoutChildGroup]) -> [AnyLazyLayoutChildGroup] {
         component
     }
 }
@@ -542,7 +530,7 @@ public struct LazyVStack: ScrollContentSegment {
         childGroups.reduce(0) { $0 + $1.count }
     }
 
-    private var childGroups: [AnyLazyVStackChildGroup]
+    private var childGroups: [AnyLazyLayoutChildGroup]
 
     public init(id: ElementID, count: Int, itemHeight: Double, spacing: Double = 0) {
         precondition(count >= 0, "LazyVStack count must be non-negative")
@@ -553,7 +541,7 @@ public struct LazyVStack: ScrollContentSegment {
         self.itemHeight = itemHeight
         self.spacing = spacing
         self.childGroups = [
-            AnyLazyVStackChildGroup(
+            AnyLazyLayoutChildGroup(
                 count: count,
                 elementID: { segmentID, _, childIndex, _ in
                     segmentID.child("item-\(childIndex)")
@@ -579,7 +567,7 @@ public struct LazyVStack: ScrollContentSegment {
         self.itemHeight = itemHeight
         self.spacing = spacing
         self.childGroups = [
-            AnyLazyVStackChildGroup(
+            AnyLazyLayoutChildGroup(
                 count: count,
                 elementID: { segmentID, _, childIndex, _ in
                     segmentID.child("item-\(childIndex)")
@@ -595,7 +583,7 @@ public struct LazyVStack: ScrollContentSegment {
         alignment: HorizontalAlignment = .leading,
         itemHeight: Double = 44,
         spacing: Double = 0,
-        @LazyVStackContentBuilder content: () -> [AnyLazyVStackChildGroup]
+        @LazyVStackContentBuilder content: () -> [AnyLazyLayoutChildGroup]
     ) {
         precondition(itemHeight >= 0, "LazyVStack itemHeight must be non-negative")
         precondition(spacing >= 0, "LazyVStack spacing must be non-negative")
@@ -654,7 +642,7 @@ public struct LazyVStack: ScrollContentSegment {
     }
 
     private func child(at childIndex: Int) -> (
-        group: AnyLazyVStackChildGroup,
+        group: AnyLazyLayoutChildGroup,
         groupIndex: Int,
         localIndex: Int,
         elementID: ElementID
@@ -706,7 +694,7 @@ public struct LazyVGrid: ScrollContentSegment {
         childGroups.reduce(0) { $0 + $1.count }
     }
 
-    private var childGroups: [AnyLazyVStackChildGroup]
+    private var childGroups: [AnyLazyLayoutChildGroup]
 
     public init(
         id: ElementID,
@@ -727,7 +715,7 @@ public struct LazyVGrid: ScrollContentSegment {
         self.rowSpacing = rowSpacing
         self.columnSpacing = columnSpacing
         self.childGroups = [
-            AnyLazyVStackChildGroup(
+            AnyLazyLayoutChildGroup(
                 count: count,
                 elementID: { segmentID, _, childIndex, _ in
                     segmentID.child("item-\(childIndex)")
@@ -758,7 +746,7 @@ public struct LazyVGrid: ScrollContentSegment {
         self.rowSpacing = rowSpacing
         self.columnSpacing = columnSpacing
         self.childGroups = [
-            AnyLazyVStackChildGroup(
+            AnyLazyLayoutChildGroup(
                 count: count,
                 elementID: { segmentID, _, childIndex, _ in
                     segmentID.child("item-\(childIndex)")
@@ -775,7 +763,7 @@ public struct LazyVGrid: ScrollContentSegment {
         itemHeight: Double,
         rowSpacing: Double = 0,
         columnSpacing: Double = 0,
-        @LazyVGridContentBuilder content: () -> [AnyLazyVStackChildGroup]
+        @LazyVGridContentBuilder content: () -> [AnyLazyLayoutChildGroup]
     ) {
         precondition(columns.count > 0, "LazyVGrid must have at least one column")
         precondition(itemHeight >= 0, "LazyVGrid itemHeight must be non-negative")
@@ -851,7 +839,7 @@ public struct LazyVGrid: ScrollContentSegment {
     }
 
     private func child(at childIndex: Int) -> (
-        group: AnyLazyVStackChildGroup,
+        group: AnyLazyLayoutChildGroup,
         groupIndex: Int,
         localIndex: Int,
         elementID: ElementID
