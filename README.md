@@ -10,10 +10,12 @@ This is not a SwiftUI replacement. It is a small research codebase for understan
 
 - `EmptyBlock` for fixed-height eager space.
 - `LazyVStack` for vertically stacked lazy rows.
+- `ForEach` for lazily expanding data into stack child metadata.
 - `LazyVGrid` for fixed-column lazy grids.
+- `Text` for a first declarative component that inflates into a platform view.
 - `ScrollView` as the coordinator that composes every segment into one global scroll coordinate space.
 
-The core layout layer returns lightweight `VisibleElement` records instead of directly creating platform views. That keeps layout deterministic and testable. On macOS, `LazyScrollHostingView` consumes those records and realizes them as actual `NSView` children.
+The core layout layer returns lightweight `VisibleElement` records carrying declarative component values and child metadata instead of directly creating platform views. That keeps layout deterministic and testable. On macOS, `LazyScrollHostingView` consumes those records and realizes them as actual `NSView` children.
 
 ## Why Decouple Scroll And Layout?
 
@@ -44,20 +46,31 @@ The scroll container owns the viewport. Each child layout owns its own measureme
 import LazyScrollKit
 
 let scroll = ScrollView {
-    EmptyBlock(id: "header", height: 40)
+    EmptyBlock(id: "header", height: 40) {
+        Text("Header")
+    }
 
-    LazyVStack(id: "rows", count: 1_000, itemHeight: 44, spacing: 8)
+    LazyVStack(id: "rows", alignment: .leading, itemHeight: 44, spacing: 8) {
+        Text("Pinned row")
+
+        ForEach(1...1_000, id: \.self) { index in
+            Text("Row \(index)")
+        }
+    }
 
     EmptyBlock(id: "divider", height: 1)
 
     LazyVGrid(
         id: "grid",
-        count: 120,
         columns: .fixed(3),
         itemHeight: 56,
         rowSpacing: 12,
         columnSpacing: 8
-    )
+    ) {
+        ForEach(1...120, id: \.self) { index in
+            Text("Grid \(index)")
+        }
+    }
 }
 
 let snapshot = scroll.layout(
@@ -78,14 +91,10 @@ import LazyScrollKit
 let host = LazyScrollHostingView(
     scrollView: scroll,
     overscan: 160
-) { element, reusableView in
-    let label = (reusableView as? NSTextField) ?? NSTextField(labelWithString: "")
-    label.stringValue = "\(element.id)"
-    return label
-}
+)
 ```
 
-`LazyScrollHostingView` handles scroll-wheel input through `LazyScrollGestureController`, clamps the scroll offset to the content bounds, reuses visible child views when possible, and removes views that move offscreen.
+`LazyScrollHostingView` handles scroll-wheel input through `LazyScrollGestureController`, clamps the scroll offset to the content bounds, inflates `Text` components into `NSTextField` views, reuses visible child views when possible, and removes views that move offscreen.
 
 ## Run The Demo
 
@@ -129,6 +138,8 @@ Docs/
 Implemented:
 
 - Declarative segment builder.
+- Declarative `Text` component values attached to lazy items.
+- `LazyVStack` and `LazyVGrid` child metadata with explicit children and `ForEach` groups.
 - Global vertical composition across sibling segments.
 - Lazy visible-range calculation for stacks and grids.
 - Overscan support.

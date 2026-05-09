@@ -1,11 +1,6 @@
 #if canImport(AppKit)
 import AppKit
 
-public typealias LazyScrollElementViewProvider = @MainActor (
-    _ element: VisibleElement,
-    _ reusableView: NSView?
-) -> NSView
-
 public typealias LazyScrollVisibleElementsHandler = @MainActor (
     _ snapshot: ScrollLayoutSnapshot,
     _ scrollOffsetY: Double
@@ -44,13 +39,6 @@ public final class LazyScrollHostingView: NSView {
         }
     }
 
-    public var elementViewProvider: LazyScrollElementViewProvider {
-        didSet {
-            recycleAllViews()
-            reloadData()
-        }
-    }
-
     public var visibleElementsDidChange: LazyScrollVisibleElementsHandler?
 
     public private(set) var scrollOffsetY = 0.0
@@ -66,14 +54,12 @@ public final class LazyScrollHostingView: NSView {
         frame frameRect: NSRect = .zero,
         scrollView: ScrollView,
         overscan: Double = 120,
-        gestureController: LazyScrollGestureController = LazyScrollGestureController(),
-        elementViewProvider: @escaping LazyScrollElementViewProvider
+        gestureController: LazyScrollGestureController = LazyScrollGestureController()
     ) {
         precondition(overscan >= 0, "LazyScrollHostingView overscan must be non-negative")
         self.scrollView = scrollView
         self.overscan = overscan
         self.gestureController = gestureController
-        self.elementViewProvider = elementViewProvider
         super.init(frame: frameRect)
         wantsLayer = true
         self.gestureController.attach(to: self)
@@ -151,7 +137,7 @@ public final class LazyScrollHostingView: NSView {
 
         for element in visibleElements {
             let existingView = realizedViews[element.id]
-            let view = elementViewProvider(element, existingView)
+            let view = inflateView(for: element, reusing: existingView)
             if view !== existingView {
                 existingView?.removeFromSuperview()
                 realizedViews[element.id] = view
@@ -166,6 +152,38 @@ public final class LazyScrollHostingView: NSView {
                 width: element.frame.width,
                 height: element.frame.height
             )
+        }
+    }
+
+    private func inflateView(for element: VisibleElement, reusing reusableView: NSView?) -> NSView {
+        switch element.component {
+        case .empty:
+            let view = reusableView ?? NSView()
+            view.identifier = NSUserInterfaceItemIdentifier(element.id.rawValue)
+            return view
+        case let .text(text):
+            let label = (reusableView as? NSTextField) ?? NSTextField(labelWithString: "")
+            label.identifier = NSUserInterfaceItemIdentifier(element.id.rawValue)
+            label.isBezeled = false
+            label.drawsBackground = true
+            label.backgroundColor = backgroundColor(for: element)
+            label.textColor = .labelColor
+            label.font = .systemFont(ofSize: 13, weight: .regular)
+            label.lineBreakMode = .byTruncatingTail
+            label.alignment = .natural
+            label.stringValue = text.content
+            return label
+        }
+    }
+
+    private func backgroundColor(for element: VisibleElement) -> NSColor {
+        switch element.kind {
+        case .emptyBlock:
+            return .controlAccentColor.withAlphaComponent(0.16)
+        case .lazyVStackItem:
+            return .textBackgroundColor
+        case .lazyVGridItem:
+            return .systemTeal.withAlphaComponent(0.18)
         }
     }
 
