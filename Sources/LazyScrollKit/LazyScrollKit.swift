@@ -109,21 +109,7 @@ public enum ScrollComponentBuilder {
     }
 }
 
-public struct LazyVStackChildMetadata: Equatable {
-    public var childIndex: Int
-    public var groupIndex: Int
-    public var localIndex: Int
-    public var dataID: String?
-
-    public init(childIndex: Int, groupIndex: Int, localIndex: Int, dataID: String?) {
-        self.childIndex = childIndex
-        self.groupIndex = groupIndex
-        self.localIndex = localIndex
-        self.dataID = dataID
-    }
-}
-
-public struct LazyVGridChildMetadata: Equatable {
+public struct LazyLayoutChildMetadata: Equatable {
     public var childIndex: Int
     public var groupIndex: Int
     public var localIndex: Int
@@ -144,8 +130,7 @@ public struct VisibleElement: Equatable {
     public var index: Int?
     public var frame: ScrollRect
     public var component: ScrollComponent
-    public var lazyVStackChildMetadata: LazyVStackChildMetadata?
-    public var lazyVGridChildMetadata: LazyVGridChildMetadata?
+    public var childMetadata: LazyLayoutChildMetadata?
 
     public init(
         id: ElementID,
@@ -154,8 +139,7 @@ public struct VisibleElement: Equatable {
         index: Int?,
         frame: ScrollRect,
         component: ScrollComponent = .empty,
-        lazyVStackChildMetadata: LazyVStackChildMetadata? = nil,
-        lazyVGridChildMetadata: LazyVGridChildMetadata? = nil
+        childMetadata: LazyLayoutChildMetadata? = nil
     ) {
         self.id = id
         self.segmentID = segmentID
@@ -163,8 +147,7 @@ public struct VisibleElement: Equatable {
         self.index = index
         self.frame = frame
         self.component = component
-        self.lazyVStackChildMetadata = lazyVStackChildMetadata
-        self.lazyVGridChildMetadata = lazyVGridChildMetadata
+        self.childMetadata = childMetadata
     }
 }
 
@@ -631,7 +614,7 @@ public struct LazyVStack: ScrollContentSegment {
                     height: itemHeight
                 ),
                 component: child.group.component(localIndex: child.localIndex),
-                lazyVStackChildMetadata: LazyVStackChildMetadata(
+                childMetadata: LazyLayoutChildMetadata(
                     childIndex: index,
                     groupIndex: child.groupIndex,
                     localIndex: child.localIndex,
@@ -827,7 +810,7 @@ public struct LazyVGrid: ScrollContentSegment {
                         height: itemHeight
                     ),
                     component: child.group.component(localIndex: child.localIndex),
-                    lazyVGridChildMetadata: LazyVGridChildMetadata(
+                    childMetadata: LazyLayoutChildMetadata(
                         childIndex: index,
                         groupIndex: child.groupIndex,
                         localIndex: child.localIndex,

@@ -197,9 +197,9 @@ import AppKit
         .text(Text("Row 2")),
         .text(Text("Row 3")),
     ])
-    #expect(snapshot.visibleElements.map(\.lazyVStackChildMetadata) == [
-        LazyVStackChildMetadata(childIndex: 2, groupIndex: 1, localIndex: 1, dataID: "2"),
-        LazyVStackChildMetadata(childIndex: 3, groupIndex: 1, localIndex: 2, dataID: "3"),
+    #expect(snapshot.visibleElements.map(\.childMetadata) == [
+        LazyLayoutChildMetadata(childIndex: 2, groupIndex: 1, localIndex: 1, dataID: "2"),
+        LazyLayoutChildMetadata(childIndex: 3, groupIndex: 1, localIndex: 2, dataID: "3"),
     ])
 }
 
@@ -252,11 +252,11 @@ import AppKit
         .text(Text("B 20")),
         .text(Text("B 21")),
     ])
-    #expect(snapshot.visibleElements.map(\.lazyVStackChildMetadata) == [
-        LazyVStackChildMetadata(childIndex: 3, groupIndex: 1, localIndex: 2, dataID: "12"),
-        LazyVStackChildMetadata(childIndex: 4, groupIndex: 2, localIndex: 0, dataID: nil),
-        LazyVStackChildMetadata(childIndex: 5, groupIndex: 3, localIndex: 0, dataID: "20"),
-        LazyVStackChildMetadata(childIndex: 6, groupIndex: 3, localIndex: 1, dataID: "21"),
+    #expect(snapshot.visibleElements.map(\.childMetadata) == [
+        LazyLayoutChildMetadata(childIndex: 3, groupIndex: 1, localIndex: 2, dataID: "12"),
+        LazyLayoutChildMetadata(childIndex: 4, groupIndex: 2, localIndex: 0, dataID: nil),
+        LazyLayoutChildMetadata(childIndex: 5, groupIndex: 3, localIndex: 0, dataID: "20"),
+        LazyLayoutChildMetadata(childIndex: 6, groupIndex: 3, localIndex: 1, dataID: "21"),
     ])
 }
 
@@ -301,9 +301,9 @@ import AppKit
         ScrollRect(x: 0, y: 15, width: 50, height: 10),
         ScrollRect(x: 60, y: 15, width: 50, height: 10),
     ])
-    #expect(snapshot.visibleElements.map(\.lazyVGridChildMetadata) == [
-        LazyVGridChildMetadata(childIndex: 2, groupIndex: 1, localIndex: 1, dataID: "2"),
-        LazyVGridChildMetadata(childIndex: 3, groupIndex: 1, localIndex: 2, dataID: "3"),
+    #expect(snapshot.visibleElements.map(\.childMetadata) == [
+        LazyLayoutChildMetadata(childIndex: 2, groupIndex: 1, localIndex: 1, dataID: "2"),
+        LazyLayoutChildMetadata(childIndex: 3, groupIndex: 1, localIndex: 2, dataID: "3"),
     ])
 }
 
@@ -356,11 +356,11 @@ import AppKit
         .text(Text("Middle")),
         .text(Text("B 20")),
     ])
-    #expect(snapshot.visibleElements.map(\.lazyVGridChildMetadata) == [
-        LazyVGridChildMetadata(childIndex: 2, groupIndex: 1, localIndex: 1, dataID: "11"),
-        LazyVGridChildMetadata(childIndex: 3, groupIndex: 1, localIndex: 2, dataID: "12"),
-        LazyVGridChildMetadata(childIndex: 4, groupIndex: 2, localIndex: 0, dataID: nil),
-        LazyVGridChildMetadata(childIndex: 5, groupIndex: 3, localIndex: 0, dataID: "20"),
+    #expect(snapshot.visibleElements.map(\.childMetadata) == [
+        LazyLayoutChildMetadata(childIndex: 2, groupIndex: 1, localIndex: 1, dataID: "11"),
+        LazyLayoutChildMetadata(childIndex: 3, groupIndex: 1, localIndex: 2, dataID: "12"),
+        LazyLayoutChildMetadata(childIndex: 4, groupIndex: 2, localIndex: 0, dataID: nil),
+        LazyLayoutChildMetadata(childIndex: 5, groupIndex: 3, localIndex: 0, dataID: "20"),
     ])
 }
 
